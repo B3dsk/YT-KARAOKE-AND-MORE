@@ -5,7 +5,7 @@ import io
 from pathlib import Path
 import zipfile
 
-SEED_VERSION = 1
+SEED_VERSION = 2
 root = Path(__file__).resolve().parents[1]
 buffer = io.BytesIO()
 with zipfile.ZipFile(buffer, "w") as archive:

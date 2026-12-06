@@ -1,6 +1,8 @@
-# YT Karaoke & More
+# Hudba do triedy
 
-Slovenská aplikácia pre učiteľky na prípravu hudby na vyučovanie a vystúpenia. Na prvej obrazovke vlož odkaz na YouTube alebo vyber súbor z počítača. Zvoľ **Celú skladbu ako MP3** alebo **Karaoke bez spevu**. Vyber priečinok a stlač zelené tlačidlo. Hotovú MP3 môžeš hneď prehrať alebo otvoriť jej priečinok.
+**Created by Miloš Krupa · B3D**
+
+Aplikácia je určená predovšetkým učiteľkám a učiteľom na prípravu hudby na vyučovanie a vystúpenia. Postup zvládne aj človek, ktorý s počítačom len začína. Na prvej obrazovke vlož odkaz na YouTube alebo vyber súbor z počítača. Zvoľ **Celú skladbu ako MP3** alebo **Karaoke bez spevu**. Vyber priečinok a stlač zelené tlačidlo. Hotovú MP3 môžeš hneď prehrať alebo otvoriť jej priečinok.
 
 ## Spustenie na Windows 10/11 x64
 

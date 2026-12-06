@@ -1,13 +1,17 @@
 import sys
 from pathlib import Path
 
-from PySide6.QtCore import QSettings, QStandardPaths, QThread, QUrl, Signal
+from PySide6.QtCore import Qt, QSettings, QStandardPaths, QThread, QUrl, Signal
 from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import (QApplication, QButtonGroup, QFileDialog, QFrame, QHBoxLayout,
     QLabel, QLineEdit, QMainWindow, QMessageBox, QProgressBar, QPushButton, QRadioButton,
     QStackedWidget, QVBoxLayout, QWidget)
 
 from audio_engine import export, youtube_url
+
+TITLE = "Hudba do triedy"
+AUTHOR = "Created by Miloš Krupa · B3D"
+AUDIENCE = "Pre učiteľky a učiteľov aj pre každého, kto s počítačom len začína."
 
 STYLE = """
 QWidget { background: #f5f4ed; color: #172f32; font: 11pt 'Segoe UI'; }
@@ -57,7 +61,7 @@ def label(text, style="label"):
 class Window(QMainWindow):
     def __init__(self):
         super().__init__()
-        self.setWindowTitle("YT Karaoke & More")
+        self.setWindowTitle(TITLE)
         self.setMinimumWidth(505)
         self.resize(650, 540)
         self.worker = None
@@ -68,8 +72,13 @@ class Window(QMainWindow):
         layout = QVBoxLayout(root)
         layout.setContentsMargins(28, 22, 28, 22)
         layout.setSpacing(12)
-        layout.addWidget(label("B3D  /  YT Karaoke & More", "brand"))
-        layout.addWidget(label("Pripraviť skladbu", "heading"))
+        header = QHBoxLayout()
+        header.addWidget(label(TITLE, "heading"), 1)
+        credit = label(AUTHOR, "brand")
+        credit.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+        header.addWidget(credit)
+        layout.addLayout(header)
+        layout.addWidget(label(AUDIENCE, "small"))
         self.card = QFrame()
         self.card.setObjectName("card")
         layout.addWidget(self.card)
@@ -150,7 +159,7 @@ class Window(QMainWindow):
         self.url.setFocus()
 
     def about(self):
-        QMessageBox.information(self, "O programe", "YT Karaoke & More · B3D\n\nSťahovanie: yt-dlp a Deno. Zvuk: FFmpeg.\nKaraoke: UVR-MDX-NET-Inst_HQ_3 od Ultimate Vocal Remover a jeho vývojárov, MDX-Net od KUIELab. Výpočet: ONNX Runtime. Rozhranie: Qt for Python.\n\nModel sa pri prvom použití stiahne od autorov. Spracovanie zvuku prebieha v tomto počítači.")
+        QMessageBox.information(self, "O programe", f"{TITLE}\n{AUTHOR}\n\n{AUDIENCE}\n\nSťahovanie: yt-dlp a Deno. Zvuk: FFmpeg.\nKaraoke: UVR-MDX-NET-Inst_HQ_3 od Ultimate Vocal Remover a jeho vývojárov, MDX-Net od KUIELab. Výpočet: ONNX Runtime. Rozhranie: Qt for Python.\n\nModel sa pri prvom použití stiahne od autorov. Spracovanie zvuku prebieha v tomto počítači.")
 
     def source_changed(self, local):
         self.pages.setCurrentIndex(int(local))
@@ -229,6 +238,7 @@ class Window(QMainWindow):
 if __name__ == "__main__":
     app = QApplication(sys.argv)
     app.setApplicationName("YT Karaoke and More")
+    app.setApplicationDisplayName(TITLE)
     app.setOrganizationName("B3D")
     app.setStyle("Fusion")
     app.setStyleSheet(STYLE)
