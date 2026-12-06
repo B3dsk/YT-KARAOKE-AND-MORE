@@ -1,11 +1,12 @@
 """Generate a standalone Windows launcher with an offline source fallback."""
+import argparse
 import base64
 import hashlib
 import io
 from pathlib import Path
 import zipfile
 
-SEED_VERSION = 3
+SEED_VERSION = 4
 root = Path(__file__).resolve().parents[1]
 buffer = io.BytesIO()
 with zipfile.ZipFile(buffer, "w") as archive:
@@ -29,3 +30,9 @@ exit /b 0
 # B3D-START
 """
 (root / "Spustit_Karaoke.cmd").write_bytes((header + ps).replace("\n", "\r\n").encode("ascii"))
+
+parser = argparse.ArgumentParser()
+parser.add_argument("--powershell-output", type=Path)
+output = parser.parse_args().powershell_output
+if output:
+    output.write_bytes(ps.encode("ascii"))

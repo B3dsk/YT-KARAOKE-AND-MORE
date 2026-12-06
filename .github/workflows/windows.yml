@@ -8,6 +8,21 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+      - name: Zostaviť Windows EXE s ikonou
+        shell: pwsh
+        run: ./scripts/build_exe.ps1
+      - name: Overiť spustenie cez EXE
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          B3D_KARAOKE_CHECK_ONLY: '1'
+          QT_QPA_PLATFORM: offscreen
+        run: |
+          $p = Start-Process ./build/HudbaDoTriedy.exe -PassThru -Wait
+          if ($p.ExitCode -ne 0) {
+            Get-Content "$env:LOCALAPPDATA/B3D/YT-Karaoke/launcher-$($p.Id).log"
+            throw "EXE exit $($p.ExitCode)"
+          }
       - name: Spustiť kontrolu cez skutočný CMD spúšťač
         shell: cmd
         env:
@@ -60,3 +75,27 @@ jobs:
           name: windows-license-evidence
           path: license-evidence/
           if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: HudbaDoTriedy-Windows
+          path: build/HudbaDoTriedy.exe
+          if-no-files-found: error
+  release:
+    needs: launcher
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: HudbaDoTriedy-Windows
+      - name: Zverejniť overený spúšťač
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          tag="launcher-${GITHUB_SHA:0:12}"
+          if ! gh release view "$tag" >/dev/null 2>&1; then
+            gh release create "$tag" HudbaDoTriedy.exe --target "$GITHUB_SHA" --latest --title "Hudba do triedy pre Windows" --notes "Samostatný spúšťač pre Windows x64. Stiahnite HudbaDoTriedy.exe a otvorte ho dvojklikom."
+          fi

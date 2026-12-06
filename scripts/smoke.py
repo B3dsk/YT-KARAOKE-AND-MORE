@@ -15,6 +15,11 @@ assert youtube_url("https://youtu.be/VhqrVXJ2egw?list=radio").endswith("watch?v=
 app = QApplication([])
 ui = Window()
 ui.show()
+assert not ui.time_hint.isVisible()
+ui.karaoke.setChecked(True)
+assert ui.time_hint.isVisible()
+ui.song.setChecked(True)
+assert not ui.time_hint.isVisible()
 assert ui.web.isChecked() and ui.url.isVisible()
 with tempfile.TemporaryDirectory() as tmp:
     folder = Path(tmp)

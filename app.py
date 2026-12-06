@@ -2,7 +2,7 @@ import sys
 from pathlib import Path
 
 from PySide6.QtCore import QPointF, Qt, QSettings, QStandardPaths, QThread, QUrl, Signal
-from PySide6.QtGui import QColor, QDesktopServices, QPainter, QPen
+from PySide6.QtGui import QColor, QDesktopServices, QIcon, QPainter, QPen, QPixmap
 from PySide6.QtWidgets import (QApplication, QButtonGroup, QFileDialog, QFrame, QHBoxLayout,
     QLabel, QLineEdit, QMainWindow, QMessageBox, QProgressBar, QPushButton, QRadioButton,
     QStackedWidget, QVBoxLayout, QWidget)
@@ -12,6 +12,23 @@ from audio_engine import export, youtube_url
 TITLE = "Hudba do triedy"
 AUTHOR = "Created by Miloš Krupa · B3D"
 AUDIENCE = "Hudobný sprievod pre učiteľky a učiteľov základných škôl. Aj pre tých, ktorí s počítačom len začínajú."
+
+ICON_SVG = b"""<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <rect x="4" y="12" width="248" height="236" rx="45" fill="#d6aa73"/>
+  <rect x="4" y="7" width="248" height="230" rx="45" fill="#173f39"/>
+  <g transform="rotate(-6 128 128)">
+    <path d="M22 104h212 M22 121h212 M22 138h212 M22 155h212 M22 172h212" fill="none" stroke="#719183" stroke-width="3" stroke-linecap="round"/>
+    <path d="M62 167V110l42-12v57" fill="none" stroke="#f4ce91" stroke-width="7" stroke-linejoin="round"/>
+    <path d="M59 106l48-14v11l-48 14z" fill="#f4ce91"/>
+    <ellipse cx="52" cy="169" rx="14" ry="10" fill="#f4ce91"/>
+    <ellipse cx="94" cy="157" rx="14" ry="10" fill="#f4ce91"/>
+    <path d="M161 139V78" stroke="#dcead4" stroke-width="7"/>
+    <ellipse cx="151" cy="141" rx="14" ry="10" fill="#dcead4"/>
+    <path d="M212 154V97" stroke="#eca58c" stroke-width="7"/>
+    <ellipse cx="202" cy="156" rx="14" ry="10" fill="#eca58c"/>
+  </g>
+</svg>
+"""
 
 STYLE = """
 QWidget { background: #f7f3e8; color: #233c38; font: 10.5pt 'Segoe UI'; }
@@ -169,6 +186,14 @@ class Window(QMainWindow):
             formats.addWidget(option)
         self.song.setChecked(True)
         form.addLayout(formats)
+        self.time_hint = label(
+            "Spev oddeľuje váš počítač. Podľa dĺžky skladby a výkonu počítača "
+            "to môže trvať niekoľko minút. Počas spracovania nechajte aplikáciu otvorenú.",
+            "small",
+        )
+        self.time_hint.setVisible(self.karaoke.isChecked())
+        self.karaoke.toggled.connect(self.time_hint.setVisible)
+        form.addWidget(self.time_hint)
         form.addWidget(label("Kam sa uloží MP3?"))
         destination = QHBoxLayout()
         default = QStandardPaths.writableLocation(QStandardPaths.StandardLocation.DownloadLocation)
@@ -283,7 +308,14 @@ class Window(QMainWindow):
 
 
 if __name__ == "__main__":
+    if sys.platform == "win32":
+        import ctypes
+        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("B3D.HudbaDoTriedy")
     app = QApplication(sys.argv)
+    image = QPixmap()
+    if not image.loadFromData(ICON_SVG, "SVG"):
+        raise RuntimeError("Ikonu aplikácie sa nepodarilo načítať.")
+    app.setWindowIcon(QIcon(image))
     app.setApplicationName("YT Karaoke and More")
     app.setApplicationDisplayName(TITLE)
     app.setOrganizationName("B3D")

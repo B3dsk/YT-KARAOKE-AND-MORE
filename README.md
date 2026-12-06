@@ -12,7 +12,7 @@ Hudobný sprievod na vyučovanie, školské besiedky a vystúpenia. Aplikácia j
 
 ## Spustenie na Windows 10/11 x64
 
-1. Stiahni [Spustit_Karaoke.cmd](https://github.com/B3dsk/YT-KARAOKE-AND-MORE/raw/refs/heads/main/Spustit_Karaoke.cmd) a otvor ho dvojklikom. Ten istý súbor môžeš poslať učiteľke.
+1. Stiahni [HudbaDoTriedy.exe](https://github.com/B3dsk/YT-KARAOKE-AND-MORE/releases/latest/download/HudbaDoTriedy.exe) a otvor ho dvojklikom. Ten istý súbor môžeš poslať učiteľke.
 2. Prvé spustenie vyžaduje internet. Spúšťač pripraví súkromné prostredie aplikácie v používateľskom profile. Python, Git ani Visual Studio nemusíš inštalovať. Počas prípravy nechaj okno otvorené.
 3. Pri prvom karaoke aplikácia stiahne približne 64 MiB modelu. Po príprave prostredia aj modelu funguje spracovanie miestnych súborov aj offline.
 
