@@ -5,7 +5,8 @@ from PySide6.QtCore import QPointF, Qt, QSettings, QStandardPaths, QThread, QUrl
 from PySide6.QtGui import QColor, QDesktopServices, QIcon, QPainter, QPen, QPixmap
 from PySide6.QtWidgets import (QApplication, QButtonGroup, QFileDialog, QFrame, QHBoxLayout,
     QLabel, QLineEdit, QMainWindow, QMessageBox, QProgressBar, QPushButton, QRadioButton,
-    QStackedWidget, QVBoxLayout, QWidget)
+    QStackedWidget, QVBoxLayout, QWidget, QDialog, QComboBox, QPlainTextEdit)
+from urllib.parse import urlencode, quote
 
 from audio_engine import export, youtube_url
 
@@ -228,7 +229,40 @@ class Window(QMainWindow):
         layout.addLayout(actions)
 
         self.menuBar().addAction("O programe", self.about)
+        self.menuBar().addAction("Kontakt a spätná väzba", self.feedback)
         self.url.setFocus()
+
+    def feedback(self):
+        dialog = QDialog(self)
+        dialog.setWindowTitle("Kontakt a spätná väzba")
+        dialog.resize(500, 380)
+        form = QVBoxLayout(dialog)
+        address = "krupa.milos258@gmail.com"
+        form.addWidget(label("Miloš Krupa · B3D"))
+        form.addWidget(label(address, "small"))
+        copy_address = QPushButton("Kopírovať e-mail")
+        copy_address.clicked.connect(lambda: QApplication.clipboard().setText(address))
+        form.addWidget(copy_address)
+        category = QComboBox()
+        category.addItems(["Návrh novej funkcie", "Nahlásenie chyby", "Iná pripomienka"])
+        form.addWidget(category)
+        message = QPlainTextEdit()
+        message.setAccessibleName("Vaša správa")
+        message.setPlaceholderText("Napíšte svoj návrh alebo pripomienku…")
+        form.addWidget(message)
+        form.addWidget(label("Neposielajte osobné údaje žiakov. Správa sa neukladá ani automaticky neodosiela. Otvorí sa vo vašej e-mailovej aplikácii.", "small"))
+        send = QPushButton("Otvoriť pripravený e-mail")
+        form.addWidget(send)
+        def prepare():
+            body = message.toPlainText().strip()
+            if not body or len(body) > 1500:
+                QMessageBox.information(dialog, "Správa", "Napíšte správu s dĺžkou 1 až 1500 znakov.")
+                return
+            query = urlencode({"subject": TITLE + " – " + category.currentText(), "body": body}, quote_via=quote)
+            if not QDesktopServices.openUrl(QUrl("mailto:" + address + "?" + query)):
+                QMessageBox.warning(dialog, "E-mail", "Poštovú aplikáciu sa nepodarilo otvoriť. Skopírujte adresu a správu do svojho e-mailu.")
+        send.clicked.connect(prepare)
+        dialog.exec()
 
     def about(self):
         QMessageBox.information(self, "O programe", f"{TITLE}\n{AUTHOR}\n\n{AUDIENCE}\n\nSťahovanie: yt-dlp a Deno. Zvuk: FFmpeg.\nKaraoke: UVR-MDX-NET-Inst_HQ_3 od Ultimate Vocal Remover a jeho vývojárov, MDX-Net od KUIELab. Výpočet: ONNX Runtime. Rozhranie: Qt for Python.\n\nModel sa pri prvom použití stiahne od autorov. Spracovanie zvuku prebieha v tomto počítači.")
