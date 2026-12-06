@@ -62,7 +62,7 @@ def get_model(cache, progress):
     with tempfile.NamedTemporaryFile(dir=cache, delete=False) as file:
         tmp = Path(file.name)
     try:
-        with urllib.request.urlopen(MODEL_URL, timeout=60) as response, tmp.open("wb") as file:
+        with urllib.request.urlopen(MODEL_URL, timeout=60) as response, tmp.open("wb") as file:  # nosec B310 - fixed HTTPS URL, SHA-256 checked before use
             size = int(response.headers.get("Content-Length", 0))
             while block := response.read(1024 * 1024):
                 file.write(block)
