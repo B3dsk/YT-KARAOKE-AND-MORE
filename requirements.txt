@@ -7,7 +7,6 @@ deno==2.9.8
 flatbuffers==25.12.19
 idna==3.21
 imageio-ffmpeg==0.8.2
-mutagen==1.48.1
 numpy==2.5.5
 onnxruntime==1.32.0
 packaging==26.4
