@@ -175,6 +175,7 @@ class Window(QMainWindow):
         form.addWidget(self.pages)
         self.notice = label("Vyberte skladbu, ktorú smiete stiahnuť a upraviť.", "small")
         form.addWidget(self.notice)
+        self.youtube_karaoke = False
         self.local.toggled.connect(self.source_changed)
         form.addWidget(label("Čo si chcete pripraviť?"))
         formats = QHBoxLayout()
@@ -235,6 +236,13 @@ class Window(QMainWindow):
     def source_changed(self, local):
         self.pages.setCurrentIndex(int(local))
         self.notice.setVisible(not local)
+        self.song.setVisible(not local)
+        self.song.setEnabled(not local)
+        if local:
+            self.youtube_karaoke = self.karaoke.isChecked()
+            self.karaoke.setChecked(True)
+        elif not self.youtube_karaoke:
+            self.song.setChecked(True)
 
     def pick_file(self):
         value, _ = QFileDialog.getOpenFileName(self, "Vyber skladbu", "", "Hudba a video (*.mp3 *.m4a *.aac *.wav *.flac *.ogg *.opus *.mp4 *.mkv *.webm);;Všetky súbory (*)")

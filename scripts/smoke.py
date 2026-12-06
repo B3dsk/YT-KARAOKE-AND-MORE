@@ -26,19 +26,26 @@ with tempfile.TemporaryDirectory() as tmp:
     source = folder / "test.wav"
     ffmpeg("-f", "lavfi", "-i", "sine=frequency=250:duration=2", source)
     ui.local.setChecked(True)
+    assert ui.karaoke.isChecked() and ui.time_hint.isVisible()
+    assert not ui.song.isEnabled() and not ui.song.isVisible()
+    assert ui.start.text() == "Vytvoriť karaoke MP3"
+    ui.web.setChecked(True)
+    assert ui.song.isEnabled() and ui.song.isVisible() and ui.song.isChecked()
+    ui.local.setChecked(True)
     ui.file.setText(str(source))
     ui.folder.setText(str(folder))
     ui.start.click()
-    deadline = time.monotonic() + 40
+    deadline = time.monotonic() + 180
     while ui.worker and time.monotonic() < deadline:
         app.processEvents()
         time.sleep(0.01)
     assert ui.result and ui.result.exists() and ui.listen.isVisible()
+    assert "karaoke" in ui.result.stem
     second = export(source, False, False, folder, folder, lambda *_: None)
     assert second != ui.result and second.exists()
-    cache = Path(os.environ.get("B3D_TEST_MODELS", folder))
-    karaoke = export(source, False, True, folder, cache, lambda *_: None)
-    for result in (ui.result, karaoke):
+    duplicate = export(source, False, False, folder, folder, lambda *_: None)
+    assert duplicate != second and duplicate.exists()
+    for result in (ui.result, second):
         ffmpeg("-i", result, "-f", "null", "-")
         assert result.stat().st_size > 60000
 print("OK: GUI, MP3, kolízia názvov, karaoke a dekódovanie.")

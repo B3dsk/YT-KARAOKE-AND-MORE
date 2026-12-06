@@ -72,6 +72,8 @@ internal static class Program
             CreateNoWindow = true, UseShellExecute = false, RedirectStandardInput = true,
             RedirectStandardOutput = true, RedirectStandardError = true
         };
+        // Windows PowerShell must discover its own built-in modules when launched from PowerShell 7.
+        process.StartInfo.EnvironmentVariables.Remove("PSModulePath");
         using (var log = File.CreateText(LogFile))
         using (var input = Assembly.GetExecutingAssembly().GetManifestResourceStream("start.ps1"))
         using (var source = new StreamReader(input))

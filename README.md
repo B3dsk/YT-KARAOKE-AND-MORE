@@ -7,7 +7,7 @@ Hudobný sprievod na vyučovanie, školské besiedky a vystúpenia. Aplikácia j
 ![Úvodná obrazovka aplikácie Hudba do triedy s výberom skladby, režimu karaoke a cieľového priečinka](docs/hudba-do-triedy.png)
 
 1. Vložte odkaz na YouTube alebo vyberte súbor z počítača.
-2. Zvoľte **Pôvodnú skladbu** alebo **Karaoke bez spevu**.
+2. Pri odkaze z YouTube zvoľte **Pôvodnú skladbu** alebo **Karaoke bez spevu**. Pri súbore z počítača sa automaticky vyberie karaoke.
 3. Vyberte priečinok a stlačte **Uložiť MP3** alebo **Vytvoriť karaoke MP3**. Hotovú skladbu si môžete hneď prehrať.
 
 ## Spustenie na Windows 10/11 x64
