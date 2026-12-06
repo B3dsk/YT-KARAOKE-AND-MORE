@@ -19,6 +19,14 @@ jobs:
       - name: Nainstalovat auditne nastroje
         run: python -m pip install --disable-pip-version-check 'bandit==1.8.6' 'pip-audit==2.9.0'
       - name: Staticka analyza bezpecnosti
-        run: bandit -r app.py audio_engine.py scripts -ll -ii
+        run: bandit -r app.py audio_engine.py scripts -ll -ii -f json -o bandit-report.json
+      - name: Ulozit vysledky statickej analyzy
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bandit-report
+          path: bandit-report.json
+          if-no-files-found: warn
       - name: Audit zranitelnosti zavislosti
+        if: always()
         run: pip-audit --requirement requirements.txt --disable-pip --progress-spinner off
