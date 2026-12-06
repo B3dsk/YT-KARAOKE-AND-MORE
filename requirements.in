@@ -1,5 +1,5 @@
 PySide6-Essentials==6.12.1
-yt-dlp[default]==2026.12.6
+yt-dlp==2026.12.6
 deno==2.9.8
 imageio-ffmpeg==0.8.2
 onnxruntime==1.32.0
