@@ -22,6 +22,9 @@ MODEL = "UVR-MDX-NET-Inst_HQ_3.onnx"
 MODEL_URL = "https://github.com/TRvlvr/model_repo/releases/download/all_public_uvr_models/" + MODEL
 MODEL_HASH = "317554b07fe1ea5279a77f2b1520a41ea4b93432560c4ffd08792c30fddf9adc"
 RATE = 44100
+MAX_SOURCE_BYTES = 512 * 1024 * 1024
+MAX_MODEL_BYTES = 256 * 1024 * 1024
+MAX_DURATION_SECONDS = 1800
 FLAGS = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 
 
@@ -44,7 +47,10 @@ def youtube_url(value):
 
 def ffmpeg(*args):
     cmd = [imageio_ffmpeg.get_ffmpeg_exe(), "-nostdin", "-hide_banner", "-loglevel", "error", "-y", *map(str, args)]
-    result = subprocess.run(cmd, capture_output=True, creationflags=FLAGS)
+    try:
+        result = subprocess.run(cmd, capture_output=True, creationflags=FLAGS, timeout=600)
+    except subprocess.TimeoutExpired as exc:
+        raise RuntimeError("Spracovanie zvuku prekročilo časový limit.") from exc
     if result.returncode:
         detail = result.stderr.decode(errors="replace").strip()
         raise RuntimeError("Spracovanie zvuku zlyhalo. " + detail[-900:])
@@ -65,6 +71,8 @@ def get_model(cache, progress):
         with urllib.request.urlopen(MODEL_URL, timeout=60) as response, tmp.open("wb") as file:  # nosec B310 - fixed HTTPS URL, SHA-256 checked before use
             size = int(response.headers.get("Content-Length", 0))
             while block := response.read(1024 * 1024):
+                if file.tell() + len(block) > MAX_MODEL_BYTES:
+                    raise RuntimeError("Model prekročil povolenú veľkosť.")
                 file.write(block)
                 progress("Sťahujem model pre karaoke…", int(file.tell()*100/size) if size else -1)
         if not valid(tmp):
@@ -79,12 +87,15 @@ def fetch_track(url, work, progress):
     def hook(info):
         total = info.get("total_bytes") or info.get("total_bytes_estimate")
         done = info.get("downloaded_bytes") or 0
+        if done > MAX_SOURCE_BYTES:
+            raise DownloadError("Skladba prekročila povolenú veľkosť.")
         progress("Sťahujem skladbu z YouTube…", min(100, int(done*100/total)) if total else -1)
     deno = Path(sys.executable).parent / ("deno.exe" if os.name == "nt" else "deno")
     opts = dict(logger=logging.getLogger("yt-dlp"), fixup="never", format="bestaudio/best", noplaylist=True, quiet=True, noprogress=True,
                 compat_opts={"no-certifi"}, socket_timeout=25, retries=2, progress_hooks=[hook],
                 outtmpl=str(work / "source.%(ext)s"),
-                match_filter=match_filter_func("!is_live"),
+                max_filesize=MAX_SOURCE_BYTES,
+                match_filter=match_filter_func("!is_live & duration <= 1800"),
                 js_runtimes={"deno": {"path": str(deno)}})
     progress("Načítavam skladbu z YouTube…", -1)
     try:
@@ -101,7 +112,9 @@ def fetch_track(url, work, progress):
 def separate(source, work, model, progress):
     progress("Pripravujem zvuk pre karaoke…", -1)
     raw = work / "original.f32"
-    ffmpeg("-i", source, "-map", "0:a:0", "-ar", RATE, "-ac", 2, "-f", "f32le", raw)
+    ffmpeg("-i", source, "-map", "0:a:0", "-ar", RATE, "-ac", 2, "-t", MAX_DURATION_SECONDS + 1, "-f", "f32le", raw)
+    if raw.stat().st_size > MAX_DURATION_SECONDS * RATE * 2 * 4:
+        raise ValueError("Skladba je dlhšia ako 30 minút.")
     if raw.stat().st_size == 0:
         raise ValueError("Súbor neobsahuje zvuk.")
     opts = ort.SessionOptions()
@@ -166,6 +179,8 @@ def export(source, online, karaoke, directory, cache, progress):
             if not path.is_file():
                 raise ValueError("Vyber zvukový alebo video súbor z počítača.")
             title = path.stem
+        if path.stat().st_size > MAX_SOURCE_BYTES:
+            raise ValueError("Súbor je väčší ako 512 MiB.")
         args = separate(path, work, get_model(cache, progress), progress) if karaoke else ["-i", path]
         progress("Ukladám MP3…", -1)
         with tempfile.NamedTemporaryFile(dir=directory, suffix=".mp3", delete=False) as file:
