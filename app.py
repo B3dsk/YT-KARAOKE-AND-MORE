@@ -1,8 +1,8 @@
 import sys
 from pathlib import Path
 
-from PySide6.QtCore import Qt, QSettings, QStandardPaths, QThread, QUrl, Signal
-from PySide6.QtGui import QDesktopServices
+from PySide6.QtCore import QPointF, Qt, QSettings, QStandardPaths, QThread, QUrl, Signal
+from PySide6.QtGui import QColor, QDesktopServices, QPainter, QPen
 from PySide6.QtWidgets import (QApplication, QButtonGroup, QFileDialog, QFrame, QHBoxLayout,
     QLabel, QLineEdit, QMainWindow, QMessageBox, QProgressBar, QPushButton, QRadioButton,
     QStackedWidget, QVBoxLayout, QWidget)
@@ -11,25 +11,35 @@ from audio_engine import export, youtube_url
 
 TITLE = "Hudba do triedy"
 AUTHOR = "Created by Miloš Krupa · B3D"
-AUDIENCE = "Pre učiteľky a učiteľov aj pre každého, kto s počítačom len začína."
+AUDIENCE = "Hudobný sprievod pre učiteľky a učiteľov základných škôl. Aj pre tých, ktorí s počítačom len začínajú."
 
 STYLE = """
-QWidget { background: #f5f4ed; color: #172f32; font: 11pt 'Segoe UI'; }
-QFrame#card, QFrame#card QWidget { background: white; }
-QFrame#card { border: 1px solid #d5dad3; border-radius: 12px; }
-QLabel#brand { color: #007a70; font-weight: bold; }
-QLabel#heading { font-size: 23pt; font-weight: 650; }
-QLabel#label { font-weight: 600; }
-QLabel#small { color: #56696a; font-size: 10pt; }
-QLineEdit { padding: 9px; border: 1px solid #839996; border-radius: 5px; }
-QLineEdit:focus { border: 2px solid #007066; }
-QPushButton, QFrame#card QPushButton { background: #edf2ef; border: 1px solid #becbc6; border-radius: 5px; padding: 9px 14px; }
-QPushButton:hover, QFrame#card QPushButton:hover { background: #dceae4; }
-QPushButton#primary { background: #006a60; color: white; font-weight: bold; padding: 12px; border: 0; }
-QPushButton#primary:hover { background: #00564f; }
+QWidget { background: #f7f3e8; color: #233c38; font: 10.5pt 'Segoe UI'; }
+QFrame#board { background: #173f39; border-radius: 14px; border-bottom: 4px solid #d6aa73; }
+QFrame#board QLabel, QFrame#board QWidget { background: transparent; }
+QLabel#heading { color: #fff7db; font: bold 26pt Georgia; }
+QLabel#brand { color: #f0d6a1; font-weight: 600; font-size: 9pt; }
+QLabel#intro { color: #e2eee6; font-size: 10pt; }
+QFrame#card { background: #fffdf8; border: 1px solid #d5d9c9; border-radius: 12px; }
+QFrame#card QWidget { background: transparent; }
+QLabel#label { font-weight: bold; color: #264b41; font-size: 12pt; }
+QLabel#small { color: #4e625b; font-size: 9.5pt; }
+QFrame#card QLineEdit { background: white; border: 1px solid #94aba0; border-radius: 6px; padding: 8px; }
+QFrame#card QLineEdit:focus { border: 2px solid #277156; padding: 7px; }
+QFrame#card QRadioButton { border: 1px solid #c8d3c7; border-radius: 7px; padding: 7px 8px; spacing: 7px; }
+QFrame#card QRadioButton:checked { background: #e7f2e6; border-color: #568369; color: #143f31; }
+QFrame#card QRadioButton:hover { border-color: #568369; }
+QRadioButton::indicator { width: 14px; height: 14px; }
+QRadioButton::indicator:unchecked { border: 1px solid #839789; border-radius: 7px; background: white; }
+QRadioButton::indicator:checked { border: 1px solid #245e42; border-radius: 7px; background: qradialgradient(cx:0.5, cy:0.5, radius:0.5, fx:0.5, fy:0.5, stop:0.52 #387753, stop:0.56 white); }
+QPushButton, QFrame#card QPushButton { background: #eff2e7; border: 1px solid #aebdae; border-radius: 6px; padding: 8px 12px; }
+QPushButton:hover, QFrame#card QPushButton:hover { background: #e3ebdf; }
+QPushButton#primary { background: #235d46; color: white; font-weight: bold; font-size: 12pt; padding: 11px; border: 0; }
+QPushButton#primary:hover { background: #184a38; }
+QPushButton:focus, QFrame#card QRadioButton:focus { border: 2px solid #bd722b; }
 QPushButton:disabled, QPushButton#primary:disabled { background: #d7ddda; color: #526461; }
 QProgressBar { border: 0; background: #dce4df; border-radius: 3px; max-height: 7px; }
-QProgressBar::chunk { background: #008477; border-radius: 3px; }
+QProgressBar::chunk { background: #387753; border-radius: 3px; }
 """
 
 
@@ -58,33 +68,68 @@ def label(text, style="label"):
     return item
 
 
+class MusicStaff(QWidget):
+    """Small chalk illustration in the header."""
+    def __init__(self):
+        super().__init__()
+        self.setFixedSize(126, 48)
+        self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+
+    def paintEvent(self, event):
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        painter.translate(4, 8)
+        painter.rotate(-5)
+        painter.setPen(QPen(QColor("#668d7e"), 1))
+        for y in range(12, 33, 5):
+            painter.drawLine(1, y, 117, y)
+        for x, y, color in [(18, 30, "#edc888"), (38, 25, "#edc888"), (72, 20, "#dcead4"), (99, 27, "#eca58c")]:
+            painter.setBrush(QColor(color))
+            painter.setPen(Qt.PenStyle.NoPen)
+            painter.drawEllipse(QPointF(x, y), 5, 3.5)
+            painter.setPen(QPen(QColor(color), 2))
+            painter.drawLine(x+4, y, x+4, y-18)
+        painter.setPen(QPen(QColor("#edc888"), 3))
+        painter.drawLine(22, 12, 42, 7)
+        painter.end()
+
+
 class Window(QMainWindow):
     def __init__(self):
         super().__init__()
         self.setWindowTitle(TITLE)
         self.setMinimumWidth(505)
-        self.resize(650, 540)
+        self.resize(680, 560)
         self.worker = None
         self.result = None
         self.settings = QSettings("B3D", "YT Karaoke and More")
         root = QWidget()
         self.setCentralWidget(root)
         layout = QVBoxLayout(root)
-        layout.setContentsMargins(28, 22, 28, 22)
+        layout.setContentsMargins(20, 12, 20, 15)
         layout.setSpacing(12)
-        header = QHBoxLayout()
-        header.addWidget(label(TITLE, "heading"), 1)
+        board = QFrame()
+        board.setObjectName("board")
+        header = QHBoxLayout(board)
+        header.setContentsMargins(18, 12, 18, 15)
+        copy = QVBoxLayout()
+        copy.addWidget(label(TITLE, "heading"))
+        copy.addWidget(label(AUDIENCE, "intro"))
+        header.addLayout(copy, 1)
+        signature = QVBoxLayout()
         credit = label(AUTHOR, "brand")
-        credit.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
-        header.addWidget(credit)
-        layout.addLayout(header)
-        layout.addWidget(label(AUDIENCE, "small"))
+        credit.setWordWrap(False)
+        signature.addWidget(credit, 0, Qt.AlignmentFlag.AlignRight)
+        signature.addWidget(MusicStaff(), 0, Qt.AlignmentFlag.AlignRight)
+        header.addLayout(signature)
+        layout.addWidget(board)
         self.card = QFrame()
         self.card.setObjectName("card")
         layout.addWidget(self.card)
         form = QVBoxLayout(self.card)
         form.setContentsMargins(18, 16, 18, 16)
         form.setSpacing(10)
+        form.addWidget(label("Vyberte zdroj skladby"))
         sources = QHBoxLayout()
         self.web = QRadioButton("Odkaz z YouTube")
         self.local = QRadioButton("Súbor z počítača")
@@ -97,7 +142,7 @@ class Window(QMainWindow):
         self.pages = QStackedWidget()
         self.url = QLineEdit()
         self.url.setAccessibleName("Odkaz na video z YouTube")
-        self.url.setPlaceholderText("Sem vlož odkaz na YouTube")
+        self.url.setPlaceholderText("Sem vložte odkaz na video z YouTube")
         self.pages.addWidget(self.url)
         file_page = QWidget()
         file_row = QHBoxLayout(file_page)
@@ -111,12 +156,12 @@ class Window(QMainWindow):
         file_row.addWidget(browse)
         self.pages.addWidget(file_page)
         form.addWidget(self.pages)
-        self.notice = label("Použi skladbu, ktorú smieš stiahnuť a upraviť podľa podmienok YouTube a práv k nahrávke.", "small")
+        self.notice = label("Vyberte skladbu, ktorú smiete stiahnuť a upraviť.", "small")
         form.addWidget(self.notice)
         self.local.toggled.connect(self.source_changed)
-        form.addWidget(label("Čo chceš uložiť?"))
+        form.addWidget(label("Čo si chcete pripraviť?"))
         formats = QHBoxLayout()
-        self.song = QRadioButton("Celú skladbu ako MP3")
+        self.song = QRadioButton("Pôvodnú skladbu")
         self.karaoke = QRadioButton("Karaoke bez spevu")
         self.format_group = QButtonGroup(self)
         for option in (self.song, self.karaoke):
@@ -124,7 +169,7 @@ class Window(QMainWindow):
             formats.addWidget(option)
         self.song.setChecked(True)
         form.addLayout(formats)
-        form.addWidget(label("Uložiť do priečinka"))
+        form.addWidget(label("Kam sa uloží MP3?"))
         destination = QHBoxLayout()
         default = QStandardPaths.writableLocation(QStandardPaths.StandardLocation.DownloadLocation)
         self.folder = QLineEdit(self.settings.value("destination", default))
@@ -145,6 +190,7 @@ class Window(QMainWindow):
         layout.addWidget(self.status)
         layout.addWidget(self.bar)
         self.bar.hide()
+        self.status.hide()
         actions = QHBoxLayout()
         self.listen = QPushButton("Prehrať MP3")
         self.reveal = QPushButton("Otvoriť priečinok")
@@ -154,7 +200,7 @@ class Window(QMainWindow):
         self.listen.clicked.connect(lambda: QDesktopServices.openUrl(QUrl.fromLocalFile(str(self.result))))
         self.reveal.clicked.connect(lambda: QDesktopServices.openUrl(QUrl.fromLocalFile(str(self.result.parent))))
         layout.addLayout(actions)
-        layout.addStretch()
+
         self.menuBar().addAction("O programe", self.about)
         self.url.setFocus()
 
@@ -206,6 +252,7 @@ class Window(QMainWindow):
         self.worker.start()
 
     def update_status(self, message, value):
+        self.status.show()
         self.status.setText(message if value < 0 else f"{message} {value} %")
         self.bar.setRange(0, 0 if value < 0 else 100)
         self.bar.setValue(max(0, value))

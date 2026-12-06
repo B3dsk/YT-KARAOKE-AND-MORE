@@ -2,7 +2,13 @@
 
 **Created by Miloš Krupa · B3D**
 
-Aplikácia je určená predovšetkým učiteľkám a učiteľom na prípravu hudby na vyučovanie a vystúpenia. Postup zvládne aj človek, ktorý s počítačom len začína. Na prvej obrazovke vlož odkaz na YouTube alebo vyber súbor z počítača. Zvoľ **Celú skladbu ako MP3** alebo **Karaoke bez spevu**. Vyber priečinok a stlač zelené tlačidlo. Hotovú MP3 môžeš hneď prehrať alebo otvoriť jej priečinok.
+Hudobný sprievod na vyučovanie, školské besiedky a vystúpenia. Aplikácia je určená najmä učiteľkám a učiteľom základných škôl aj ľuďom, ktorí s počítačom len začínajú.
+
+![Úvodná obrazovka aplikácie Hudba do triedy s výberom skladby, režimu karaoke a cieľového priečinka](docs/hudba-do-triedy.png)
+
+1. Vložte odkaz na YouTube alebo vyberte súbor z počítača.
+2. Zvoľte **Pôvodnú skladbu** alebo **Karaoke bez spevu**.
+3. Vyberte priečinok a stlačte **Uložiť MP3** alebo **Vytvoriť karaoke MP3**. Hotovú skladbu si môžete hneď prehrať.
 
 ## Spustenie na Windows 10/11 x64
 
