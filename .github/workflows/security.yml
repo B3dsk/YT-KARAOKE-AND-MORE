@@ -29,4 +29,4 @@ jobs:
           if-no-files-found: warn
       - name: Audit zranitelnosti zavislosti
         if: always()
-        run: pip-audit --requirement requirements.txt --disable-pip --progress-spinner off
+        run: pip-audit --requirement requirements.txt --progress-spinner off
