@@ -22,3 +22,41 @@ jobs:
         run: |
           $python = (Get-ChildItem "$env:LOCALAPPDATA/B3D/YT-Karaoke/runtime-*/Scripts/python.exe").FullName
           & $python scripts/smoke.py
+      - name: Zozbierať licencie nainštalovaných komponentov
+        if: always()
+        shell: pwsh
+        run: |
+          $python = (Get-ChildItem "$env:LOCALAPPDATA/B3D/YT-Karaoke/runtime-*/Scripts/python.exe").FullName
+          if (-not $python) { throw "Runtime missing" }
+          New-Item -ItemType Directory -Force license-evidence | Out-Null
+          @'
+          import importlib.metadata as m
+          import pathlib, json, subprocess, imageio_ffmpeg, sys
+          out = pathlib.Path("license-evidence")
+          inventory = []
+          for d in m.distributions():
+              name = d.metadata["Name"]
+              files = []
+              for f in d.files or []:
+                  if any(s in f.name.lower() for s in ("license", "licence", "copying", "notice", "copyright")):
+                      p = pathlib.Path(d.locate_file(f))
+                      if p.is_file():
+                          dest = out / name / str(f).replace("..", "__")
+                          dest.parent.mkdir(parents=True, exist_ok=True)
+                          dest.write_bytes(p.read_bytes())
+                          files.append(str(f))
+              inventory.append({"name": name, "version": d.version, "license": d.metadata.get("License-Expression") or d.metadata.get("License"), "classifiers": d.metadata.get_all("Classifier") or [], "files": files})
+          (out / "inventory.json").write_text(json.dumps(inventory, indent=2), encoding="utf-8")
+          for arg in ("-version", "-buildconf", "-L"):
+              p = subprocess.run([imageio_ffmpeg.get_ffmpeg_exe(), arg], capture_output=True, text=True, check=True)
+              (out / ("ffmpeg" + arg + ".txt")).write_text(p.stdout + p.stderr, encoding="utf-8")
+          (out / "python.txt").write_text(sys.version, encoding="utf-8")
+          '@ | Set-Content -Encoding utf8 collect_licenses.py
+          & $python collect_licenses.py
+          if ($LASTEXITCODE -ne 0) { throw "License inventory failed" }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: windows-license-evidence
+          path: license-evidence/
+          if-no-files-found: error
