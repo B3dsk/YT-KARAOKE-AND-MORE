@@ -1,0 +1,24 @@
+name: Overenie spúšťača vo Windows
+on: [push, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  launcher:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Spustiť kontrolu cez skutočný CMD spúšťač
+        shell: cmd
+        env:
+          GH_TOKEN: ${{ github.token }}
+          B3D_KARAOKE_CHECK_ONLY: '1'
+          QT_QPA_PLATFORM: offscreen
+        run: call Spustit_Karaoke.cmd < nul
+      - name: Overiť oba exporty a ovládanie
+        shell: pwsh
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: |
+          $python = (Get-ChildItem "$env:LOCALAPPDATA/B3D/YT-Karaoke/runtime-*/Scripts/python.exe").FullName
+          & $python scripts/smoke.py
