@@ -229,7 +229,11 @@ class Window(QMainWindow):
         layout.addLayout(actions)
 
         self.menuBar().addAction("O programe", self.about)
-        self.menuBar().addAction("Kontakt a spätná väzba", self.feedback)
+        contact = QPushButton("Kontakt na vývojára")
+        contact.setToolTip("Návrhy nových funkcií, hlásenie chýb a pripomienky")
+        contact.clicked.connect(self.feedback)
+        layout.addWidget(contact)
+        self.menuBar().addAction("Kontakt na vývojára", self.feedback)
         self.url.setFocus()
 
     def feedback(self):
