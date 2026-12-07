@@ -16,7 +16,7 @@ Hudobný sprievod na vyučovanie, školské besiedky a vystúpenia. Aplikácia j
 2. Prvé spustenie vyžaduje internet. Spúšťač pripraví súkromné prostredie aplikácie v používateľskom profile. Python, Git ani Visual Studio nemusíš inštalovať. Počas prípravy nechaj okno otvorené.
 3. Pri prvom karaoke aplikácia stiahne približne 64 MiB modelu. Po príprave prostredia aj modelu funguje spracovanie miestnych súborov aj offline.
 
-Spúšťač obsahuje prvú použiteľnú verziu. Pri každom otvorení skontroluje vetvu **main**. V súkromnom repozitári potrebuje na aktualizácie prístup cez prihlásený GitHub CLI, premennú GH_TOKEN s právom čítať obsah alebo uložené prihlásenie v Git Credential Manageri. Pri nedostupnom GitHube spustí poslednú lokálne overenú verziu, pri prvom štarte pribalenú verziu. Na počítači bez prístupu k súkromnému repozitáru možno novú verziu doručiť novým spúšťačom. Pri takomto odovzdaní sa má použiť novšia pribalená verzia.
+Školské vydanie používa iba kód vložený do EXE. Novú verziu schvaľuje a vymieňa správca. Inštalované Windows balíky majú pripnuté SHA-256. Pre školu použite [ZIP s dokumentáciou a licenčnou evidenciou](https://github.com/B3dsk/YT-KARAOKE-AND-MORE/releases/latest/download/HudbaDoTriedy-pre-skolu.zip). Verejne dôveryhodný podpis vydavateľa zatiaľ chýba. [Pokyny pre správcu](docs/PRE_SKOLSKE_IT.md).
 
 ## Hudba a používanie
 
@@ -35,7 +35,7 @@ Podmienky YouTube a práva k skladbe aj konkrétnej nahrávke posúď samostatne
 
 ## Vývoj a overenie
 
-Aplikácia používa Python 3.12. Presné verzie závislostí sú v requirements.txt. Po úprave aplikácie spusti `python scripts/make_launcher.py`, aby aj pribalená verzia obsahovala zmeny. Pre novú distribúciu zvýš číslo SEED_VERSION v skripte na generovanie spúšťača.
+Aplikácia používa Python 3.12. Presné verzie závislostí sú v requirements.txt. Po úprave aplikácie spusti `python scripts/make_launcher.py`, aby aj pribalená verzia obsahovala zmeny. Školská inštalácia používa requirements-windows.lock s presnými odtlačkami Windows wheelov.
 
 ```powershell
 uv venv --python 3.12

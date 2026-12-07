@@ -37,38 +37,24 @@ jobs:
         run: |
           $python = (Get-ChildItem "$env:LOCALAPPDATA/B3D/YT-Karaoke/runtime-*/Scripts/python.exe").FullName
           & $python scripts/smoke.py
-      - name: Zozbierať licencie nainštalovaných komponentov
-        if: always()
+      - name: Odmietnuť upravený kód a nesprávny hash wheelu
+        shell: pwsh
+        env:
+          B3D_KARAOKE_CHECK_ONLY: '1'
+          QT_QPA_PLATFORM: offscreen
+        run: ./scripts/test_release_integrity.ps1
+      - name: Zozbierať a porovnať komponenty so schváleným inventárom
         shell: pwsh
         run: |
-          $python = (Get-ChildItem "$env:LOCALAPPDATA/B3D/YT-Karaoke/runtime-*/Scripts/python.exe").FullName
-          if (-not $python) { throw "Runtime missing" }
-          New-Item -ItemType Directory -Force license-evidence | Out-Null
-          @'
-          import importlib.metadata as m
-          import pathlib, json, subprocess, imageio_ffmpeg, sys
-          out = pathlib.Path("license-evidence")
-          inventory = []
-          for d in m.distributions():
-              name = d.metadata["Name"]
-              files = []
-              for f in d.files or []:
-                  if any(s in f.name.lower() for s in ("license", "licence", "copying", "notice", "copyright")):
-                      p = pathlib.Path(d.locate_file(f))
-                      if p.is_file():
-                          dest = out / name / str(f).replace("..", "__")
-                          dest.parent.mkdir(parents=True, exist_ok=True)
-                          dest.write_bytes(p.read_bytes())
-                          files.append(str(f))
-              inventory.append({"name": name, "version": d.version, "license": d.metadata.get("License-Expression") or d.metadata.get("License"), "classifiers": d.metadata.get_all("Classifier") or [], "files": files})
-          (out / "inventory.json").write_text(json.dumps(inventory, indent=2), encoding="utf-8")
-          for arg in ("-version", "-buildconf", "-L"):
-              p = subprocess.run([imageio_ffmpeg.get_ffmpeg_exe(), arg], capture_output=True, text=True, check=True)
-              (out / ("ffmpeg" + arg + ".txt")).write_text(p.stdout + p.stderr, encoding="utf-8")
-          (out / "python.txt").write_text(sys.version, encoding="utf-8")
-          '@ | Set-Content -Encoding utf8 collect_licenses.py
-          & $python collect_licenses.py
-          if ($LASTEXITCODE -ne 0) { throw "License inventory failed" }
+          $python = (Get-ChildItem "$env:LOCALAPPDATA/B3D/YT-Karaoke/runtime-school-*/Scripts/python.exe").FullName
+          & $python scripts/collect_evidence.py
+          if ($LASTEXITCODE) { throw 'Kontrola komponentov zlyhala.' }
+          $dir = 'build/skola'
+          New-Item -ItemType Directory -Force $dir | Out-Null
+          Copy-Item build/HudbaDoTriedy.exe,docs/PRE_SKOLSKE_IT.md,docs/LICENCNY_AUDIT.md,scripts/Sign-SchoolRelease.ps1,THIRD_PARTY_NOTICES.md,requirements-windows.lock $dir
+          Copy-Item license-evidence $dir -Recurse
+          (Get-FileHash build/HudbaDoTriedy.exe).Hash + '  HudbaDoTriedy.exe' | Set-Content -Encoding ascii "$dir/SHA256SUMS.txt"
+          Compress-Archive "$dir/*" build/HudbaDoTriedy-pre-skolu.zip
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -78,7 +64,9 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: HudbaDoTriedy-Windows
-          path: build/HudbaDoTriedy.exe
+          path: |
+            build/HudbaDoTriedy.exe
+            build/HudbaDoTriedy-pre-skolu.zip
           if-no-files-found: error
   release:
     needs: launcher
@@ -86,6 +74,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      actions: read
     steps:
       - uses: actions/download-artifact@v4
         with:
@@ -95,7 +84,14 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
+          for attempt in {1..30}; do
+            status=$(gh api "repos/$GH_REPO/actions/workflows/security.yml/runs?head_sha=$GITHUB_SHA&event=push" --jq '.workflow_runs[0].conclusion // "pending"')
+            if [[ "$status" == success ]]; then break; fi
+            if [[ "$status" != pending ]]; then echo "Security scan: $status"; exit 1; fi
+            sleep 10
+          done
+          test "$status" = success
           tag="launcher-${GITHUB_SHA:0:12}"
           if ! gh release view "$tag" >/dev/null 2>&1; then
-            gh release create "$tag" HudbaDoTriedy.exe --target "$GITHUB_SHA" --latest --title "Hudba do triedy pre Windows" --notes "Samostatný spúšťač pre Windows x64. Stiahnite HudbaDoTriedy.exe a otvorte ho dvojklikom."
+            gh release create "$tag" HudbaDoTriedy.exe HudbaDoTriedy-pre-skolu.zip --target "$GITHUB_SHA" --latest --title "Hudba do triedy pre Windows" --notes "Balík pre školské IT obsahuje výsledný EXE, licencie a podklady pre schválenie. EXE zatiaľ nemá verejne dôveryhodný Authenticode podpis."
           fi

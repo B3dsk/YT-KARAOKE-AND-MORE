@@ -81,7 +81,7 @@ internal static class Program
             DataReceivedEventHandler write = delegate(object sender, DataReceivedEventArgs line) {
                 if (line.Data == null) return;
                 lock (log) { log.WriteLine(line.Data); log.Flush(); }
-                if (line.Data.StartsWith("Kontrolujem")) status("Kontrolujem aktualizácie…");
+                if (line.Data.StartsWith("Kontrolujem")) status("Overujem súbory vydania…");
                 if (line.Data.StartsWith("Prvy start")) status("Prvý štart môže trvať niekoľko minút. Sťahujem potrebné nástroje…");
             };
             process.OutputDataReceived += write;

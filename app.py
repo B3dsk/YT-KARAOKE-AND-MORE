@@ -229,6 +229,7 @@ class Window(QMainWindow):
         layout.addLayout(actions)
 
         self.menuBar().addAction("O programe", self.about)
+        self.menuBar().addAction("Licencie", self.licenses)
         contact = QPushButton("Kontakt na vývojára")
         contact.setToolTip("Návrhy nových funkcií, hlásenie chýb a pripomienky")
         contact.clicked.connect(self.feedback)
@@ -266,6 +267,17 @@ class Window(QMainWindow):
             if not QDesktopServices.openUrl(QUrl("mailto:" + address + "?" + query)):
                 QMessageBox.warning(dialog, "E-mail", "Poštovú aplikáciu sa nepodarilo otvoriť. Skopírujte adresu a správu do svojho e-mailu.")
         send.clicked.connect(prepare)
+        dialog.exec()
+
+    def licenses(self):
+        path = Path(__file__).with_name("THIRD_PARTY_NOTICES.md")
+        dialog = QDialog(self)
+        dialog.setWindowTitle("Licencie komponentov")
+        dialog.resize(640, 450)
+        view = QPlainTextEdit(dialog)
+        view.setReadOnly(True)
+        view.setPlainText(path.read_text(encoding="utf-8"))
+        QVBoxLayout(dialog).addWidget(view)
         dialog.exec()
 
     def about(self):

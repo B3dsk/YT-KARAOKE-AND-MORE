@@ -1,14 +1,10 @@
-# Licenčný audit – 6.12.2026
+# Licenčný záznam pre školský balík
 
-Stav: otvorený; distribučné schválenie zatiaľ neudelené. Autor aplikácie Miloš Krupa / B3D; tento dokument nemení licenciu vlastného kódu. EduPage mimo rozsahu.
+**Rozsah:** odovzdanie EXE B3D s vlastným kódom a oznámeniami, sťahovanie tretích komponentov od vydavateľov pri prvom použití. Školský ZIP obsahuje podklady pre správcu. Záznam sa viaže na konkrétne artefakty vo vydaní. Nezahŕňa distribúciu hotového prostredia, offline obraz počítača so závislosťami ani licencovanie hudobných nahrávok.
 
-## Opatrenia
-- Qt/PySide6/Shiboken: pri použití LGPL zachovať licenčné texty, umožniť výmenu knižníc a ladenie ich úprav, poskytnúť príslušné zdrojové kódy podľa podmienok distribúcie. https://www.qt.io/licensing/open-source-lgpl-obligations
-- FFmpeg: samostatný proces, overiť konkrétnu binárku cez -version a -buildconf, licenciu a zdrojové kódy vrátane konfigurácie. https://ffmpeg.org/legal.html
-- Mutagen GPL-2.0-or-later: voliteľný pre yt-dlp, najmä pre náhľady. Odstrániť z budúceho lockfile po overení, že export a YouTube fungujú bez neho. https://github.com/yt-dlp/yt-dlp#dependencies
-- UVR-MDX-NET-Inst_HQ_3: upstream UVR README výslovne povoľuje používanie vlastných modelov vývojármi tretích strán podľa MIT s uvedením autorov: https://github.com/Anjok07/ultimatevocalremovergui#license . Zrkadlo https://huggingface.co/notabilia/uvr5-models/commit/d2940fdfa8d6347ca9b864b0ebae69aa3db906d7 identifikuje presný súbor SHA-256 317554b07fe1ea5279a77f2b1520a41ea4b93432560c4ffd08792c30fddf9adc a uvádza MIT a pôvod UVR. Model ponechať; zachovať oznámenia autorov. Zrkadlo nie je samostatným držiteľom práv.
-- Inventár všetkých 23 položiek requirements.txt: získať licenčné súbory presných Windows wheelov vrátane pribalených natívnych knižníc, Pythonu a uv. Uchovať oznámenia a zdrojové odkazy. Samostatné sťahovanie od vydavateľa nezaručuje automatický súlad.
-- Práva k hudbe a podmienky YouTube ostávajú samostatnou otázkou.
-
-## Podmienka uzavretia
-Potvrdené licencie presných artefaktov, splnené povinnosti, doložené oznámenia modelu a regresný test odstránenia Mutagen, funkčný regresný test. Tento záznam nie je právne schválenie ani potvrdenie splnenia povinností.
+- Windows CPython 3.12.16 x64 má 20 konkrétnych wheelov. [Inventár](../licenses/windows-packages.json) uvádza presný názov, verziu, odtlačok, odkazy na projekty a zdrojové archívy publikované na PyPI. Hash každého wheelu bol porovnaný s metadátami verzie na PyPI. Windows test kontroluje aj zhodu nainštalovaných verzií s inventárom. Mutagen v tejto sade nie je.
+- Model UVR-MDX-NET-Inst_HQ_3 vybral Miloš Krupa. Autormi nástroja a modelov sú pôvodní tvorcovia UVR/MDX-Net. [UVR README](https://github.com/Anjok07/ultimatevocalremovergui#license) uvádza použitie modelov tretími stranami s uvedením autorov podľa MIT. Aktuálny odkaz upstreamu na LICENSE je nefunkčný. Prikladáme [historický MIT text](../licenses/UVR-MIT.txt) od Anjok07 a Aufr33 z revízie ca61edf1c0766267d5498f9a5bc704f19e394478. Pôvodný súbor modelu a jeho SHA-256 sú v audio_engine.py. Model je stiahnutý priamo z úložiska autorov.
+- Qt for Python a Shiboken sa inštalujú samostatne. Zachovávajú sa originálne súbory a práva používateľa podľa LGPL vrátane úprav a ladenia. V evidencii sú aj texty LGPLv3 a GPLv3. Údaje z balíkov sú doplnené o [oficiálne zdrojové vydania Qt](https://download.qt.io/official_releases/QtForPython/) a [licencie modulov](https://doc.qt.io/qtforpython-6/licenses.html).
+- FFmpeg dodáva konkrétny wheel imageio-ffmpeg. Licencia Python obalu sa nevzťahuje automaticky na pribalený binárny FFmpeg. Pri zostavení sa zbierajú presná verzia, konfigurácia aj licenčný výstup spustenej Windows binárky. Zostavenie obsahujúce --enable-nonfree blokuje vydanie školského balíka. [FFmpeg](https://ffmpeg.org/legal.html)
+- Pri uv 0.13.13 sú v evidencii MIT a Apache-2.0 z príslušného vydania. CPython a pribalené komponenty majú vlastné oznámenia z reálneho runtime. FlatBuffers dopĺňa licenčný text Apache-2.0. Súbory z Windows inštalácie sa zbierajú vrátane obsahu licenčných adresárov a oznámení tretích strán.
+- Školský balík sa zverejní po úspešnej kontrole zdrojov a závislostí a po funkčných, integritných a inventarizačných testoch Windows. Prílohy vydania poskytujú technické a licenčné dôkazy; nejde o osvedčenie tretej strany ani o stanovisko právnika.
