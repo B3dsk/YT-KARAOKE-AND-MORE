@@ -22,9 +22,10 @@ Hudobný sprievod na vyučovanie, školské besiedky a vystúpenia. Aplikácia j
 
 MP3 má stereo výstup 44,1 kHz pri 320 kb/s. Kvalitu určuje pôvodná nahrávka. Karaoke oddeľuje nástroje pomocou modelu UVR-MDX-NET-Inst_HQ_3. Najmä pri zbore alebo silnom dozvuku môžu zostať stopy hlasov. Existujúci výsledok sa zachová a ďalší export dostane číselnú príponu.
 
-YouTube poskytuje len záznamy, ku ktorým dovolí prístup. Pri zamietnutí sťahovania môžeš použiť miestny zvukový alebo video súbor. Spracovanie prebieha na počítači. Priama integrácia yt-dlp neposiela link ani hudbu službe na konverziu.
 
-Podmienky YouTube a práva k skladbe aj konkrétnej nahrávke posúď samostatne. Používaj odkazy, pri ktorých je sťahovanie dovolené, a materiál, ktorý smieš upravovať a používať zamýšľaným spôsobom. Pri vlastných alebo licencovaných školských nahrávkach môžeš použiť pôvodný súbor priamo. [Podmienky YouTube](https://www.youtube.com/static?template=terms)
+Podmienky YouTube a práva k skladbe aj konkrétnej nahrávke posúď samostatne. 
+
+Používaj odkazy, pri ktorých je sťahovanie dovolené, a materiál, ktorý smieš upravovať a používať zamýšľaným spôsobom. Pri vlastných alebo licencovaných školských nahrávkach môžeš použiť pôvodný súbor priamo. [Podmienky YouTube](https://www.youtube.com/static?template=terms)
 
 ## Použité projekty
 
@@ -33,15 +34,3 @@ Podmienky YouTube a práva k skladbe aj konkrétnej nahrávke posúď samostatne
 - Za model ďakujeme tímu [Ultimate Vocal Remover](https://github.com/Anjok07/ultimatevocalremovergui), jeho vývojárom a tvorcom MDX-Net z KUIELab. Model sa sťahuje z [úložiska autorov](https://github.com/TRvlvr/model_repo/releases/tag/all_public_uvr_models) s kontrolou SHA-256. Výpočet používa [ONNX Runtime](https://github.com/microsoft/onnxruntime), NumPy a SciPy.
 - Rozhranie používa [Qt for Python](https://www.qt.io/qt-for-python). Prostredie pripravuje [uv](https://github.com/astral-sh/uv). Balíky sa inštalujú od ich vydavateľov s pôvodnými licenčnými súbormi.
 
-## Vývoj a overenie
-
-Aplikácia používa Python 3.12. Presné verzie závislostí sú v requirements.txt. Po úprave aplikácie spusti `python scripts/make_launcher.py`, aby aj pribalená verzia obsahovala zmeny. Školská inštalácia používa requirements-windows.lock s presnými odtlačkami Windows wheelov.
-
-```powershell
-uv venv --python 3.12
-uv pip sync requirements.txt
-.\.venv\Scripts\python.exe app.py
-.\.venv\Scripts\python.exe scripts\smoke.py
-```
-
-Test vytvára vlastný zvukový signál, spúšťa export cez rozhranie, skúša kolíziu názvov a vykoná aj separáciu skutočným modelom. Vyžaduje internet pri prvom stiahnutí modelu. Dostupnosť konkrétnej skladby na YouTube treba overiť osobitne.
