@@ -157,8 +157,7 @@ def separate(source, work, model, progress):
             peak = max(peak, float(np.max(np.abs(audio))))
             output.write(audio.T.astype("<f4", copy=False).tobytes())
             progress("Oddeľujem spev od hudby…", round(end*100/len(signal)))
-    return ["-f", "f32le", "-ar", str(RATE), "-ac", "2", "-i", result,
-            "-af", f"volume={min(1.022, .955/max(peak, 1e-10))}"]
+    return ["-f", "f32le", "-ar", str(RATE), "-ac", "2", "-i", result], f"volume={min(1.022, .955/max(peak, 1e-10))}"
 
 
 def filename(title):
@@ -168,12 +167,14 @@ def filename(title):
     return name
 
 
-def export(source, online, karaoke, directory, cache, progress):
+def export(source, online, karaoke, directory, cache, progress, percent=100, track=None):
+    if not 50 <= percent <= 150:
+        raise ValueError("Tempo musí byť od 50 do 150 %.")
     directory = Path(directory)
     with tempfile.TemporaryDirectory() as tmp:
         work = Path(tmp)
         if online:
-            path, title = fetch_track(source, work, progress)
+            path, title = track or fetch_track(source, work, progress)
         else:
             path = Path(source)
             if not path.is_file():
@@ -181,7 +182,16 @@ def export(source, online, karaoke, directory, cache, progress):
             title = path.stem
         if path.stat().st_size > MAX_SOURCE_BYTES:
             raise ValueError("Súbor je väčší ako 512 MiB.")
-        args = separate(path, work, get_model(cache, progress), progress) if karaoke else ["-i", path]
+        filters = []
+        if karaoke:
+            args, volume = separate(path, work, get_model(cache, progress), progress)
+            filters.append(volume)
+        else:
+            args = ["-i", path]
+        if percent != 100:
+            filters.append(f"atempo={percent / 100:.2f}")
+        if filters:
+            args.extend(["-af", ",".join(filters)])
         progress("Ukladám MP3…", -1)
         with tempfile.NamedTemporaryFile(dir=directory, suffix=".mp3", delete=False) as file:
             prepared = Path(file.name)
@@ -189,6 +199,8 @@ def export(source, online, karaoke, directory, cache, progress):
             ffmpeg(*args, "-map", "0:a:0", "-map_metadata", "-1", "-c:a", "libmp3lame",
                    "-b:a", "320k", "-ar", RATE, "-ac", 2, prepared)
             stem = filename(title) + (" – karaoke" if karaoke else "")
+            if percent != 100:
+                stem += f" – {percent} %"
             index = 1
             while True:
                 suffix = "" if index == 1 else f" ({index})"

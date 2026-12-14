@@ -1,3 +1,4 @@
+from tempfile import TemporaryDirectory
 import sys
 from pathlib import Path
 
@@ -8,7 +9,9 @@ from PySide6.QtWidgets import (QApplication, QButtonGroup, QFileDialog, QFrame, 
     QStackedWidget, QVBoxLayout, QWidget, QDialog, QComboBox, QPlainTextEdit)
 from urllib.parse import urlencode, quote
 
-from audio_engine import export, youtube_url
+from PySide6.QtWidgets import QSlider
+from PySide6.QtMultimedia import QAudioOutput, QMediaPlayer
+from audio_engine import fetch_track, export, youtube_url
 
 TITLE = "Hudba do triedy"
 AUTHOR = "Created by Miloš Krupa · B3D"
@@ -56,6 +59,10 @@ QPushButton#primary { background: #235d46; color: white; font-weight: bold; font
 QPushButton#primary:hover { background: #184a38; }
 QPushButton:focus, QFrame#card QRadioButton:focus { border: 2px solid #bd722b; }
 QPushButton:disabled, QPushButton#primary:disabled { background: #d7ddda; color: #526461; }
+QSlider::groove:horizontal { height: 6px; border-radius: 3px; background: #dce4df; }
+QSlider::sub-page:horizontal { background: #387753; border-radius: 3px; }
+QSlider::handle:horizontal { width: 18px; margin: -6px 0; border-radius: 9px; background: #235d46; }
+QSlider::handle:horizontal:hover { background: #bd722b; }
 QProgressBar { border: 0; background: #dce4df; border-radius: 3px; max-height: 7px; }
 QProgressBar::chunk { background: #387753; border-radius: 3px; }
 """
@@ -66,13 +73,15 @@ class Worker(QThread):
     success = Signal(str)
     failure = Signal(str)
 
-    def __init__(self, args):
+    def __init__(self, args, percent, track):
         super().__init__()
         self.args = args
+        self.percent = percent
+        self.track = track
 
     def run(self):
         try:
-            path = export(*self.args, self.status.emit)
+            path = export(*self.args, self.status.emit, percent=self.percent, track=self.track)
         except Exception as exc:
             self.failure.emit(str(exc))
         else:
@@ -110,6 +119,122 @@ class MusicStaff(QWidget):
         painter.setPen(QPen(QColor("#edc888"), 3))
         painter.drawLine(22, 12, 42, 7)
         painter.end()
+
+
+class Download(QThread):
+    status = Signal(str, int)
+
+    def __init__(self, url, directory):
+        super().__init__()
+        self.url = url
+        self.directory = directory
+        self.track = None
+        self.error = ""
+
+    def run(self):
+        try:
+            self.track = fetch_track(self.url, self.directory, self.status.emit)
+        except Exception as exc:
+            self.error = str(exc)
+
+
+class TempoDialog(QDialog):
+    def __init__(self, parent):
+        super().__init__(parent)
+        self.setWindowTitle("Spomaliť alebo zrýchliť skladbu")
+        self.setMinimumWidth(460)
+        layout = QVBoxLayout(self)
+        layout.setSpacing(14)
+        self.title = label("")
+        self.title.setTextFormat(Qt.TextFormat.PlainText)
+        layout.addWidget(self.title)
+        self.info = label("Načítavam zvuk…", "small")
+        layout.addWidget(self.info)
+        self.player = QMediaPlayer(self)
+        self.audio = QAudioOutput(self)
+        self.player.setAudioOutput(self.audio)
+        if self.player.pitchCompensationAvailability() == QMediaPlayer.PitchCompensationAvailability.Available:
+            self.player.setPitchCompensation(True)
+        self.seek = QSlider(Qt.Orientation.Horizontal)
+        self.seek.setAccessibleName("Poloha v skladbe")
+        self.seek.setRange(0, 0)
+        self.seek.actionTriggered.connect(lambda _: self.player.setPosition(self.seek.sliderPosition()))
+        self.player.durationChanged.connect(lambda ms: self.seek.setMaximum(ms))
+        self.player.positionChanged.connect(self.position)
+        layout.addWidget(self.seek)
+        row = QHBoxLayout()
+        self.play = QPushButton("Prehrať")
+        self.play.clicked.connect(self.toggle)
+        self.player.playingChanged.connect(lambda on: self.play.setText("Pozastaviť" if on else "Prehrať"))
+        self.clock = QLabel("0:00 / 0:00")
+        row.addWidget(self.play)
+        row.addStretch()
+        row.addWidget(self.clock)
+        layout.addLayout(row)
+        self.value = label("Tempo 100 %")
+        layout.addWidget(self.value)
+        self.speed = QSlider(Qt.Orientation.Horizontal)
+        self.speed.setAccessibleName("Tempo v percentách")
+        self.speed.setRange(50, 150)
+        self.speed.setValue(100)
+        self.speed.setPageStep(5)
+        self.speed.valueChanged.connect(self.change_speed)
+        layout.addWidget(self.speed)
+        row = QHBoxLayout()
+        row.addWidget(QLabel("Pomalšie  50 %"))
+        reset = QPushButton("Pôvodné tempo")
+        reset.clicked.connect(lambda: self.speed.setValue(100))
+        row.addWidget(reset)
+        row.addWidget(QLabel("150 %  Rýchlejšie"))
+        layout.addLayout(row)
+        row = QHBoxLayout()
+        for caption, action in (("Zrušiť", self.reject), ("Použiť tempo", self.accept)):
+            button = QPushButton(caption)
+            button.clicked.connect(action)
+            if caption == "Použiť tempo":
+                button.setObjectName("primary")
+            row.addWidget(button)
+        layout.addLayout(row)
+        self.player.errorOccurred.connect(self.error)
+        self.player.mediaStatusChanged.connect(self.loaded)
+
+    def loaded(self, status):
+        if status == QMediaPlayer.MediaStatus.LoadedMedia:
+            self.info.setText("Počúvate pôvodnú nahrávku. Tempo sa použije aj pri ukladaní MP3.")
+            self.play.setEnabled(True)
+
+    def error(self, *_):
+        self.info.setText("Zvuk sa nepodarilo prehrať. Skúste inú nahrávku.")
+        self.play.setEnabled(False)
+
+    def toggle(self):
+        if self.player.isPlaying():
+            self.player.pause()
+        else:
+            self.player.play()
+
+    def position(self, ms):
+        if not self.seek.isSliderDown():
+            self.seek.setValue(ms)
+        def stamp(t):
+            return f"{t // 60000}:{t // 1000 % 60:02}"
+        self.clock.setText(f"{stamp(ms)} / {stamp(self.player.duration())}")
+
+    def change_speed(self, percent):
+        self.value.setText(f"Tempo {percent} %")
+        self.player.setPlaybackRate(percent / 100)
+
+    def preview(self, path, title, percent):
+        self.title.setText(title)
+        self.play.setEnabled(False)
+        self.player.setSource(QUrl.fromLocalFile(str(path.resolve())))
+        self.speed.setValue(percent)
+        self.player.play()
+        accepted = self.exec()
+        self.player.stop()
+        self.player.setSource(QUrl())
+        self.deleteLater()
+        return self.speed.value() if accepted else percent
 
 
 class Window(QMainWindow):
@@ -176,6 +301,12 @@ class Window(QMainWindow):
         form.addWidget(self.pages)
         self.notice = label("Vyberte skladbu, ktorú smiete stiahnuť a upraviť.", "small")
         form.addWidget(self.notice)
+        self.tempo_button = QPushButton("Spomaliť / zrýchliť…")
+        self.tempo_button.clicked.connect(self.preview)
+        self.preview_dir = None
+        self.reset_tempo()
+        for signal in (self.url.textChanged, self.file.textChanged, self.local.toggled):
+            signal.connect(self.reset_tempo)
         self.youtube_karaoke = False
         self.local.toggled.connect(self.source_changed)
         form.addWidget(label("Čo si chcete pripraviť?"))
@@ -187,6 +318,7 @@ class Window(QMainWindow):
             self.format_group.addButton(option)
             formats.addWidget(option)
         self.song.setChecked(True)
+        formats.addWidget(self.tempo_button)
         form.addLayout(formats)
         self.time_hint = label(
             "Spev oddeľuje váš počítač. Podľa dĺžky skladby a výkonu počítača "
@@ -286,13 +418,59 @@ class Window(QMainWindow):
     def source_changed(self, local):
         self.pages.setCurrentIndex(int(local))
         self.notice.setVisible(not local)
-        self.song.setVisible(not local)
-        self.song.setEnabled(not local)
         if local:
             self.youtube_karaoke = self.karaoke.isChecked()
             self.karaoke.setChecked(True)
-        elif not self.youtube_karaoke:
-            self.song.setChecked(True)
+        else:
+            (self.karaoke if self.youtube_karaoke else self.song).setChecked(True)
+
+    def reset_tempo(self, *_):
+        self.percent = 100
+        self.tempo_button.setText("Spomaliť / zrýchliť…")
+        self.track = None
+        if self.preview_dir:
+            self.preview_dir.cleanup()
+            self.preview_dir = None
+
+    def preview(self):
+        if self.web.isChecked():
+            try:
+                url = youtube_url(self.url.text().strip())
+            except ValueError as exc:
+                QMessageBox.information(self, TITLE, str(exc))
+                return
+            if not self.track:
+                self.preview_dir = TemporaryDirectory(ignore_cleanup_errors=True)
+                self.worker = Download(url, Path(self.preview_dir.name))
+                self.worker.status.connect(self.update_status)
+                self.worker.finished.connect(self.downloaded)
+                self.card.setEnabled(False)
+                self.start.setEnabled(False)
+                self.listen.hide()
+                self.reveal.hide()
+                self.bar.show()
+                self.worker.start()
+                return
+            path, title = self.track
+        else:
+            path = Path(self.file.text())
+            if not path.is_file():
+                QMessageBox.information(self, TITLE, "Najskôr vyberte súbor z počítača.")
+                return
+            title = path.stem
+        self.percent = TempoDialog(self).preview(path, title, self.percent)
+        self.tempo_button.setText(f"Tempo {self.percent} %  ·  Zmeniť…")
+
+    def downloaded(self):
+        self.track = self.worker.track
+        error = self.worker.error
+        self.finished()
+        self.status.hide()
+        if self.track:
+            self.preview()
+        else:
+            self.reset_tempo()
+            QMessageBox.warning(self, "Náhľad sa nepodarilo načítať", error)
 
     def pick_file(self):
         value, _ = QFileDialog.getOpenFileName(self, "Vyber skladbu", "", "Hudba a video (*.mp3 *.m4a *.aac *.wav *.flac *.ogg *.opus *.mp4 *.mkv *.webm);;Všetky súbory (*)")
@@ -321,7 +499,7 @@ class Window(QMainWindow):
             QMessageBox.information(self, "Pripraviť skladbu", str(exc))
             return
         cache = Path(QStandardPaths.writableLocation(QStandardPaths.StandardLocation.AppLocalDataLocation)) / "models"
-        self.worker = Worker((source, online, self.karaoke.isChecked(), folder, cache))
+        self.worker = Worker((source, online, self.karaoke.isChecked(), folder, cache), self.percent, self.track)
         self.worker.status.connect(self.update_status)
         self.worker.success.connect(self.completed)
         self.worker.failure.connect(self.failed)
@@ -362,6 +540,7 @@ class Window(QMainWindow):
             QMessageBox.information(self, "Prebieha spracovanie", "Počkaj na dokončenie skladby.")
             event.ignore()
         else:
+            self.reset_tempo()
             super().closeEvent(event)
 
 

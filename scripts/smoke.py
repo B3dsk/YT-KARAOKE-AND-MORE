@@ -27,12 +27,13 @@ with tempfile.TemporaryDirectory() as tmp:
     ffmpeg("-f", "lavfi", "-i", "sine=frequency=250:duration=2", source)
     ui.local.setChecked(True)
     assert ui.karaoke.isChecked() and ui.time_hint.isVisible()
-    assert not ui.song.isEnabled() and not ui.song.isVisible()
+    assert ui.song.isEnabled() and ui.song.isVisible()
     assert ui.start.text() == "Vytvoriť karaoke MP3"
     ui.web.setChecked(True)
     assert ui.song.isEnabled() and ui.song.isVisible() and ui.song.isChecked()
     ui.local.setChecked(True)
     ui.file.setText(str(source))
+    ui.percent = 80
     ui.folder.setText(str(folder))
     ui.start.click()
     deadline = time.monotonic() + 180
@@ -40,7 +41,7 @@ with tempfile.TemporaryDirectory() as tmp:
         app.processEvents()
         time.sleep(0.01)
     assert ui.result and ui.result.exists() and ui.listen.isVisible()
-    assert "karaoke" in ui.result.stem
+    assert "karaoke" in ui.result.stem and "80 %" in ui.result.stem
     second = export(source, False, False, folder, folder, lambda *_: None)
     assert second != ui.result and second.exists()
     duplicate = export(source, False, False, folder, folder, lambda *_: None)

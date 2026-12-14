@@ -13,6 +13,7 @@ packaging==26.4
 protobuf==7.36.2
 pycparser==3.12 ; implementation_name != 'PyPy' and implementation_name != 'cpython'
 pycryptodomex==3.24.2
+pyside6-addons==6.12.1
 pyside6-essentials==6.12.1
 requests==2.34.2
 scipy==1.18.1
