@@ -213,6 +213,22 @@
     }
   },
   {
+    "name": "PySide6_Addons",
+    "version": "6.12.1",
+    "wheel": "pyside6_addons-6.12.1-cp310-abi3-win_amd64.whl",
+    "sha256": "14c5264550e47d0a0647cee989bb1568021c37c8cec976c39a492a14e9ca2bb7",
+    "license": "LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only",
+    "metadata": "https://pypi.org/project/PySide6-Addons/",
+    "source": [],
+    "project_urls": {
+      "Changelog": "https://code.qt.io/cgit/pyside/pyside-setup.git/tree/doc/changelogs",
+      "Documentation": "https://doc.qt.io/qtforpython",
+      "Homepage": "https://pyside.org",
+      "Repository": "https://code.qt.io/cgit/pyside/pyside-setup.git/",
+      "Tracker": "https://qt-project.atlassian.net/browse/PYSIDE"
+    }
+  },
+  {
     "name": "PySide6_Essentials",
     "version": "6.12.1",
     "wheel": "pyside6_essentials-6.12.1-cp310-abi3-win_amd64.whl",
